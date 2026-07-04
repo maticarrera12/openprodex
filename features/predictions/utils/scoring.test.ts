@@ -30,6 +30,38 @@ describe("calcScorePts", () => {
   it("single scorer is worth less than correct result", () => {
     expect(MATCH_SCORING.scorer).toBeLessThan(MATCH_SCORING.correctResult)
   })
+
+  it("correct pen pick on a drawn scoreline awards correctResult + penaltyWinner bonus", () => {
+    const pts = calcScorePts(
+      { home_score: 0, away_score: 0, pen_winner_code: "ARG" },
+      { home: 1, away: 1, pen_winner_code: "ARG" },
+    )
+    expect(pts).toBe(MATCH_SCORING.correctResult + MATCH_SCORING.penaltyWinner)
+  })
+
+  it("wrong pen pick on a drawn scoreline awards no bonus", () => {
+    const pts = calcScorePts(
+      { home_score: 0, away_score: 0, pen_winner_code: "FRA" },
+      { home: 1, away: 1, pen_winner_code: "ARG" },
+    )
+    expect(pts).toBe(MATCH_SCORING.correctResult)
+  })
+
+  it("no pen pick made on a drawn scoreline awards no bonus", () => {
+    const pts = calcScorePts(
+      { home_score: 0, away_score: 0 },
+      { home: 1, away: 1, pen_winner_code: "ARG" },
+    )
+    expect(pts).toBe(MATCH_SCORING.correctResult)
+  })
+
+  it("non-draw predictions are unaffected by a pen pick", () => {
+    const pts = calcScorePts(
+      { home_score: 2, away_score: 1, pen_winner_code: "ARG" },
+      { home: 2, away: 1, pen_winner_code: "ARG" },
+    )
+    expect(pts).toBe(MATCH_SCORING.exactScore)
+  })
 })
 
 describe("calcPlayerScorerPts", () => {

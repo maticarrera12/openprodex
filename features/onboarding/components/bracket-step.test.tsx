@@ -195,6 +195,53 @@ describe("BracketStep", () => {
     expect(picks.find((p) => p.slot === "R32_P2")).toMatchObject({ home_score: null, away_score: null })
   })
 
+  it("clears a stale pen-winner pick when the advancing team pick changes", async () => {
+    const onContinue = renderBracket()
+
+    for (const slot of R32_SLOTS) pickFirstTeam(slot)
+
+    // Set a 1-1 draw scoreline on R32_P1 to reveal the pen-winner picker.
+    const incButtons = within(getCard("R32_P1"))
+      .getAllByRole("button")
+      .filter((button) => button.getAttribute("aria-label")?.startsWith("Sumar"))
+    fireEvent.click(incButtons[0]) // home → 0
+    fireEvent.click(incButtons[0]) // home → 1
+    fireEvent.click(incButtons[1]) // away → 0
+    fireEvent.click(incButtons[1]) // away → 1
+
+    const [firstTeamButton, secondTeamButton] = teamButtons("R32_P1")
+    const firstTeam = buttonTeam(firstTeamButton)
+    const secondTeam = buttonTeam(secondTeamButton)
+
+    // The first team is already the advancing pick (picked earlier by pickFirstTeam).
+    const penSection = within(getCard("R32_P1")).getByText("¿Quién pasa por penales?").parentElement!
+    const penButton = within(penSection).getByRole("button", { name: firstTeam })
+    fireEvent.click(penButton) // pick firstTeam to win on penalties
+
+    // Now flip the advancing-team pick to the OTHER team, before any downstream
+    // slot depends on R32_P1 (avoids also clearing R16/QF/SF/etc picks below).
+    fireEvent.click(secondTeamButton)
+
+    for (const slot of R16_SLOTS) pickFirstTeam(slot)
+    for (const slot of QF_SLOTS) pickFirstTeam(slot)
+    for (const slot of SF_SLOTS) pickFirstTeam(slot)
+    pickFirstTeam("THIRD")
+    pickFirstTeam("FINAL")
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar y continuar" }))
+    expect(await screen.findByRole("button", { name: "Guardando..." })).toBeInTheDocument()
+
+    const formData = onContinue.mock.calls[0]?.[0] as FormData
+    const picks = JSON.parse(String(formData.get("picks"))) as Array<{
+      slot: string
+      team_code: string
+      pen_winner_code: string | null
+    }>
+    const r32p1 = picks.find((p) => p.slot === "R32_P1")
+    expect(r32p1?.team_code).toBe(secondTeam)
+    expect(r32p1?.pen_winner_code).toBeNull()
+  })
+
   it("shows an error and keeps picks when saving fails", async () => {
     const onContinue = vi.fn().mockRejectedValue(new Error("No se pudo guardar el bracket."))
     renderBracket(onContinue)

@@ -5,8 +5,8 @@ import type { BracketMatch } from "@/features/bracket/types"
 type BracketMatchCardProps = {
   match: BracketMatch
   final?: boolean
-  onPickScore?: (matchId: string, home: number, away: number) => void
-  userScore?: { home: number; away: number } | null
+  onPickScore?: (matchId: string, home: number, away: number, penWinnerCode: string | null) => void
+  userScore?: { home: number; away: number; penWinnerCode?: string | null } | null
 }
 
 export function BracketMatchCard({ match, final = false, onPickScore, userScore }: BracketMatchCardProps) {
@@ -17,57 +17,103 @@ export function BracketMatchCard({ match, final = false, onPickScore, userScore 
 
   const [home, setHome] = useState<number | null>(userScore?.home ?? null)
   const [away, setAway] = useState<number | null>(userScore?.away ?? null)
+  const [penWinner, setPenWinner] = useState<string | null>(userScore?.penWinnerCode ?? null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
 
-  function scheduleSave(nextHome: number | null, nextAway: number | null) {
+  function scheduleSave(nextHome: number | null, nextAway: number | null, nextPenWinner: string | null) {
     if (nextHome === null || nextAway === null || !match.matchId || !onPickScore) return
     if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => onPickScore(match.matchId!, nextHome, nextAway), 600)
+    timer.current = setTimeout(() => onPickScore(match.matchId!, nextHome, nextAway, nextPenWinner), 600)
   }
   function bumpHome(next: number | null) {
     setHome(next)
-    scheduleSave(next, away)
+    const isDraw = next !== null && away !== null && next === away
+    const nextPenWinner = isDraw ? penWinner : null
+    if (!isDraw) setPenWinner(null)
+    scheduleSave(next, away, nextPenWinner)
   }
   function bumpAway(next: number | null) {
     setAway(next)
-    scheduleSave(home, next)
+    const isDraw = home !== null && next !== null && home === next
+    const nextPenWinner = isDraw ? penWinner : null
+    if (!isDraw) setPenWinner(null)
+    scheduleSave(home, next, nextPenWinner)
   }
+  function pickPenWinner(code: string) {
+    const next = penWinner === code ? null : code
+    setPenWinner(next)
+    if (home !== null && away !== null && match.matchId && onPickScore) {
+      if (timer.current) clearTimeout(timer.current)
+      onPickScore(match.matchId, home, away, next)
+    }
+  }
+  const showPenPicker = canPick && home !== null && away !== null && home === away
 
   return (
-    <article
-      className={`h-[110px] overflow-hidden rounded-2xl border ${
-        final ? "border-(--color-lime-deep) bg-(--color-lime-bg)" : "border-(--color-border-hi) bg-(--color-card-hi)"
-      }`}
-    >
-      <div className="flex items-center justify-between border-b border-(--color-border-hi) px-3 py-2 font-mono text-[10px] uppercase tracking-wider text-(--color-text3)">
-        <span>{match.done ? "Final" : match.kickoff ?? "TBD"}</span>
-        {match.pen ? <span className="text-(--color-amber)">PEN</span> : null}
-        {!match.done && !empty ? <span className="text-(--color-primary)">abierto</span> : null}
-      </div>
+    <div className="relative">
+      <article
+        className={`h-[110px] overflow-hidden rounded-2xl border ${
+          final ? "border-(--color-lime-deep) bg-(--color-lime-bg)" : "border-(--color-border-hi) bg-(--color-card-hi)"
+        }`}
+      >
+        <div className="flex items-center justify-between border-b border-(--color-border-hi) px-3 py-2 font-mono text-[10px] uppercase tracking-wider text-(--color-text3)">
+          <span>{match.done ? "Final" : match.kickoff ?? "TBD"}</span>
+          {match.pen ? <span className="text-(--color-amber)">PEN</span> : null}
+          {!match.done && !empty ? <span className="text-(--color-primary)">abierto</span> : null}
+        </div>
 
-      <BracketTeam
-        code={match.a}
-        logo={match.logoA}
-        score={canPick ? home : match.sa}
-        pen={match.sap}
-        won={aWon}
-        dimmed={bWon || empty}
-        editable={canPick}
-        onBump={bumpHome}
-      />
-      <div className="h-px bg-(--color-border-hi)" />
-      <BracketTeam
-        code={match.b}
-        logo={match.logoB}
-        score={canPick ? away : match.sb}
-        pen={match.sbp}
-        won={bWon}
-        dimmed={aWon || empty}
-        editable={canPick}
-        onBump={bumpAway}
-      />
-    </article>
+        <BracketTeam
+          code={match.a}
+          logo={match.logoA}
+          score={canPick ? home : match.sa}
+          pen={match.sap}
+          won={aWon}
+          dimmed={bWon || empty}
+          editable={canPick}
+          onBump={bumpHome}
+        />
+        <div className="h-px bg-(--color-border-hi)" />
+        <BracketTeam
+          code={match.b}
+          logo={match.logoB}
+          score={canPick ? away : match.sb}
+          pen={match.sbp}
+          won={bWon}
+          dimmed={aWon || empty}
+          editable={canPick}
+          onBump={bumpAway}
+        />
+      </article>
+
+      {showPenPicker ? (
+        <div className="absolute inset-x-0 top-full z-10 mt-1 flex items-center justify-center gap-1.5 rounded-lg border border-(--color-border-hi) bg-(--color-card-hi) px-2 py-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.25)]">
+          <span className="font-mono text-[9px] text-(--color-text3)">¿Penales?</span>
+          <button
+            type="button"
+            onClick={() => pickPenWinner(match.a)}
+            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+              penWinner === match.a
+                ? "border-(--color-lime-deep) bg-(--color-lime-bg) text-(--color-primary)"
+                : "border-(--color-border-hi) bg-(--color-bg2) text-(--color-text2)"
+            }`}
+          >
+            {match.a}
+          </button>
+          <button
+            type="button"
+            onClick={() => pickPenWinner(match.b)}
+            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+              penWinner === match.b
+                ? "border-(--color-lime-deep) bg-(--color-lime-bg) text-(--color-primary)"
+                : "border-(--color-border-hi) bg-(--color-bg2) text-(--color-text2)"
+            }`}
+          >
+            {match.b}
+          </button>
+        </div>
+      ) : null}
+    </div>
   )
 }
 

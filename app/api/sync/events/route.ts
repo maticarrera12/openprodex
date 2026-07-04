@@ -4,6 +4,7 @@ import { APIFootballError } from '@/lib/api-football/types'
 import { createServiceClient } from '@/lib/supabase/service'
 import { calcCardPts, calcCleanSheetPts, calcPlayerScorerPts, calcScorePts, calcUpsetBonus } from '@/features/predictions/utils/scoring'
 import { UPSET_ELIGIBILITY_GAP } from '@/features/scoring/constants'
+import { matchWinner } from '@/features/scoring/bracket'
 import { scoreBracketForMatch } from '@/features/scoring/sync-bracket'
 import { evaluateAllUsers } from '@/lib/achievements/evaluate'
 import { applyWorldCupSeasonKickoffFilter } from '@/lib/world-cup/season'
@@ -138,7 +139,7 @@ async function scoreMatch(
   const [predsResult, eventsResult, playerPredsResult, cleanSheetsResult] = await Promise.all([
     supabase
       .from('predictions')
-      .select('id,user_id,home_score,away_score')
+      .select('id,user_id,home_score,away_score,pen_winner_code')
       .eq('match_id', match.id),
     supabase
       .from('match_events')
@@ -187,6 +188,13 @@ async function scoreMatch(
 
   let allUpdatesOk = true
 
+  // Real pen winner only applies when the real match itself was a draw
+  // (decided by penalties).
+  const realPenWinnerCode =
+    match.home_score !== null && match.away_score !== null && match.home_score === match.away_score
+      ? matchWinner(match)
+      : null
+
   for (const pred of predictions) {
     const playerPreds = playerPredsByUser.get(pred.user_id) ?? []
     const cleanSheets = cleanSheetsByUser.get(pred.user_id) ?? []
@@ -206,8 +214,8 @@ async function scoreMatch(
     const predictedCleanSheetCodes = cleanSheets.map((cs) => cs.team_code)
 
     const scorePts = calcScorePts(
-      { home_score: pred.home_score, away_score: pred.away_score },
-      { home: match.home_score, away: match.away_score },
+      { home_score: pred.home_score, away_score: pred.away_score, pen_winner_code: pred.pen_winner_code },
+      { home: match.home_score, away: match.away_score, pen_winner_code: realPenWinnerCode },
     )
 
     const scorerPts = calcPlayerScorerPts(predictedScorerIds, goalScorerIds)

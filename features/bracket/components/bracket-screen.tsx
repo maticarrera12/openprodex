@@ -31,7 +31,7 @@ type BracketScreenProps = {
   // viewer's OWN bracket should allow this — a friend's bracket stays read-only.
   // Independent of `readOnly` (onboarding-complete users still predict knockouts).
   allowScorePicks?: boolean
-  userScores?: Record<string, { home: number; away: number }>
+  userScores?: Record<string, { home: number; away: number; penWinnerCode?: string | null }>
 }
 
 function computeHalfPositions(basePositions: number[], halfRounds: BracketRound[]): number[][] {
@@ -59,11 +59,12 @@ export function BracketScreen({ rounds, actualRounds, scoreStats, champion, read
   const router = useRouter()
   const [, startTransition] = useTransition()
 
-  function handlePickScore(matchId: string, home: number, away: number) {
+  function handlePickScore(matchId: string, home: number, away: number, penWinnerCode: string | null) {
     const formData = new FormData()
     formData.set("match_id", matchId)
     formData.set("home_score", String(home))
     formData.set("away_score", String(away))
+    if (penWinnerCode) formData.set("pen_winner_code", penWinnerCode)
     startTransition(async () => {
       try {
         await saveKnockoutScorePick(formData)

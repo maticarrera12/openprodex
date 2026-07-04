@@ -19,7 +19,7 @@ type BracketData = {
     subtitle: string
   }
   readOnly: boolean
-  userKspByMatchId: Map<string, { home: number; away: number }>
+  userKspByMatchId: Map<string, { home: number; away: number; penWinnerCode: string | null }>
 }
 
 type TeamRow = Pick<Database["public"]["Tables"]["teams"]["Row"], "code" | "name" | "logo">
@@ -250,7 +250,7 @@ export async function getBracketData(
         .select("id,home_team_code,away_team_code,home_score,away_score,home_pen_score,away_pen_score,status,kickoff,stage")
         .in("stage", KNOCKOUT_STAGES.map((s) => s.stage)),
     ).order("kickoff", { ascending: true }),
-    supabase.from("knockout_score_picks").select("match_id,home_score,away_score").eq("user_id", userId),
+    supabase.from("knockout_score_picks").select("match_id,home_score,away_score,pen_winner_code").eq("user_id", userId),
   ])
 
   if (picksResult.error) {
@@ -282,7 +282,7 @@ export async function getBracketData(
   const championCode = picksBySlot.get("FINAL") ?? "???"
   const userKspByMatchId = new Map(
     (kspResult.error ? [] : kspResult.data ?? []).map(
-      (row) => [row.match_id, { home: row.home_score, away: row.away_score }] as const,
+      (row) => [row.match_id, { home: row.home_score, away: row.away_score, penWinnerCode: row.pen_winner_code }] as const,
     ),
   )
 

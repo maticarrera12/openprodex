@@ -60,7 +60,12 @@ async function loadR32PredictedPairsByUser(
   return result
 }
 
-type SlotPick = { team_code: string; home_score: number | null; away_score: number | null }
+type SlotPick = {
+  team_code: string
+  home_score: number | null
+  away_score: number | null
+  pen_winner_code: string | null
+}
 
 /**
  * Combined per-slot scoring for a finished knockout match. Writes
@@ -95,7 +100,7 @@ export async function scoreBracketForMatch(
 
   const { data: pickRows, error: picksError } = await supabase
     .from("bracket_picks")
-    .select("user_id,slot,team_code,home_score,away_score")
+    .select("user_id,slot,team_code,home_score,away_score,pen_winner_code")
     .in("slot", slotsToLoad)
 
   if (picksError || !pickRows?.length) return 0
@@ -108,9 +113,14 @@ export async function scoreBracketForMatch(
       team_code: row.team_code,
       home_score: row.home_score,
       away_score: row.away_score,
+      pen_winner_code: row.pen_winner_code,
     })
     byUser.set(row.user_id, slots)
   }
+
+  // Real pen winner only applies when the real match itself was a draw
+  // (decided by penalties) — `winner` above already resolves via pen scores.
+  const realPenWinnerCode = match.home_score === match.away_score ? winner : null
 
   const realScores =
     match.home_score !== null && match.away_score !== null
@@ -119,6 +129,7 @@ export async function scoreBracketForMatch(
           awayTeam: match.away_team_code,
           homeScore: match.home_score,
           awayScore: match.away_score,
+          penWinnerCode: realPenWinnerCode,
         }
       : null
 
@@ -144,7 +155,13 @@ export async function scoreBracketForMatch(
       const awayTeam = slots.get(parents[1])?.team_code
       if (realScores && homeTeam && awayTeam) {
         points += scoreKnockoutResult(
-          { homeTeam, awayTeam, homeScore: own.home_score, awayScore: own.away_score },
+          {
+            homeTeam,
+            awayTeam,
+            homeScore: own.home_score,
+            awayScore: own.away_score,
+            penWinnerCode: own.pen_winner_code,
+          },
           realScores,
         )
       }
@@ -153,7 +170,13 @@ export async function scoreBracketForMatch(
       const pair = r32PairsByUser.get(userId)?.[r32Index]
       if (pair) {
         points += scoreKnockoutResult(
-          { homeTeam: pair.home, awayTeam: pair.away, homeScore: own.home_score, awayScore: own.away_score },
+          {
+            homeTeam: pair.home,
+            awayTeam: pair.away,
+            homeScore: own.home_score,
+            awayScore: own.away_score,
+            penWinnerCode: own.pen_winner_code,
+          },
           realScores,
         )
       }
@@ -220,16 +243,19 @@ export async function scoreKnockoutScorePicksForMatch(
 
   const { data: picks, error } = await supabase
     .from("knockout_score_picks")
-    .select("user_id,home_score,away_score")
+    .select("user_id,home_score,away_score,pen_winner_code")
     .eq("match_id", match.id)
 
   if (error || !picks?.length) return 0
+
+  const realPenWinnerCode = match.home_score === match.away_score ? matchWinner(match) : null
 
   const real = {
     homeTeam: match.home_team_code,
     awayTeam: match.away_team_code,
     homeScore: match.home_score,
     awayScore: match.away_score,
+    penWinnerCode: realPenWinnerCode,
   }
 
   const updates = picks.map((pick) => ({
@@ -240,6 +266,7 @@ export async function scoreKnockoutScorePicksForMatch(
         awayTeam: match.away_team_code,
         homeScore: pick.home_score,
         awayScore: pick.away_score,
+        penWinnerCode: pick.pen_winner_code,
       },
       real,
     ),

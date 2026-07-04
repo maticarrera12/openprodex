@@ -184,6 +184,7 @@ describe("commitScorerEdits", () => {
         match_id: "match-1",
         home_score: 2,
         away_score: 1,
+        pen_winner_code: null,
       },
       { onConflict: "user_id,match_id" },
     )
@@ -202,6 +203,81 @@ describe("commitScorerEdits", () => {
       },
     ])
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/partidos/match-1")
+  })
+
+  it("persists the pen_winner_code pick when creating the score", async () => {
+    const predictionSelectChain = {
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+    }
+    const upsertFn = vi.fn().mockResolvedValue({ error: null })
+    const casUpdateChain = {
+      eq: vi.fn().mockReturnThis(),
+      select: vi.fn().mockResolvedValue({ data: [{ id: "pred-1" }], error: null }),
+    }
+    const deleteChain = {
+      eq: vi.fn().mockReturnThis(),
+    }
+    const insertFn = vi.fn().mockResolvedValue({ error: null })
+    const matchSelectChain = {
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({
+        data: { home_team_code: "ARG", away_team_code: "BRA" },
+        error: null,
+      }),
+    }
+    const playersSelectChain = {
+      in: vi.fn().mockResolvedValue({ data: [], error: null }),
+    }
+
+    const service = {
+      from: vi.fn((table: string) => {
+        if (table === "predictions") {
+          return {
+            select: vi.fn().mockReturnValue(predictionSelectChain),
+            upsert: upsertFn,
+            update: vi.fn().mockReturnValue(casUpdateChain),
+          }
+        }
+        if (table === "matches") {
+          return { select: vi.fn().mockReturnValue(matchSelectChain) }
+        }
+        if (table === "players") {
+          return { select: vi.fn().mockReturnValue(playersSelectChain) }
+        }
+        if (table === "prediction_players") {
+          return {
+            delete: vi.fn().mockReturnValue(deleteChain),
+            insert: insertFn,
+          }
+        }
+        throw new Error(`Unexpected table ${table}`)
+      }),
+    }
+    mocks.createServiceClient.mockReturnValue(service)
+
+    const formData = buildFormData({
+      match_id: "match-1",
+      home_score: "1",
+      away_score: "1",
+      pen_winner_code: "ARG",
+      scorers: JSON.stringify([]),
+      cards: JSON.stringify([]),
+    })
+
+    const result = await commitScorerEdits(formData)
+
+    expect(result).not.toHaveProperty("error")
+    expect(upsertFn).toHaveBeenCalledWith(
+      {
+        user_id: "user-1",
+        match_id: "match-1",
+        home_score: 1,
+        away_score: 1,
+        pen_winner_code: "ARG",
+      },
+      { onConflict: "user_id,match_id" },
+    )
   })
 
   it("filters scorer picks from teams with zero predicted goals", async () => {

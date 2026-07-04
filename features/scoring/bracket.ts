@@ -174,6 +174,7 @@ type ResultScoreline = {
   awayTeam: string
   homeScore: number | null
   awayScore: number | null
+  penWinnerCode?: string | null
 }
 
 /**
@@ -182,10 +183,12 @@ type ResultScoreline = {
  * real fixture by team code, so a swapped home/away still scores. Returns 0 when
  * the scoreline is incomplete or the predicted teams are not the real
  * participants. Exact scoreline → exactScore; correct outcome → correctResult.
+ * PENALTY WINNER bonus on top when the pick was a draw, the real match was
+ * also a draw (decided by penalties), and the pen pick matches the real winner.
  */
 export function scoreKnockoutResult(
   pred: ResultScoreline,
-  real: { homeTeam: string; awayTeam: string; homeScore: number; awayScore: number },
+  real: { homeTeam: string; awayTeam: string; homeScore: number; awayScore: number; penWinnerCode?: string | null },
 ): number {
   if (pred.homeScore === null || pred.awayScore === null) return 0
 
@@ -201,9 +204,21 @@ export function scoreKnockoutResult(
     return 0
   }
 
-  if (predHome === real.homeScore && predAway === real.awayScore) return MATCH_SCORING.exactScore
-  if (Math.sign(predHome - predAway) === Math.sign(real.homeScore - real.awayScore)) {
-    return MATCH_SCORING.correctResult
+  let points = 0
+  if (predHome === real.homeScore && predAway === real.awayScore) {
+    points = MATCH_SCORING.exactScore
+  } else if (Math.sign(predHome - predAway) === Math.sign(real.homeScore - real.awayScore)) {
+    points = MATCH_SCORING.correctResult
   }
-  return 0
+
+  if (
+    predHome === predAway &&
+    real.homeScore === real.awayScore &&
+    pred.penWinnerCode &&
+    pred.penWinnerCode === real.penWinnerCode
+  ) {
+    points += MATCH_SCORING.penaltyWinner
+  }
+
+  return points
 }

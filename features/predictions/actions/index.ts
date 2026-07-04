@@ -35,6 +35,7 @@ export async function savePrediction(formData: FormData): Promise<void> {
   const matchId = formData.get('match_id') as string
   const homeScore = Number(formData.get('home_score'))
   const awayScore = Number(formData.get('away_score'))
+  const penWinnerCode = formData.get('pen_winner_code') as string | null
 
   const status = await getMatchStatus(matchId)
   if (status !== 'UPCOMING') return
@@ -55,7 +56,7 @@ export async function savePrediction(formData: FormData): Promise<void> {
   if (existing) return
 
   await serviceClient.from('predictions').upsert(
-    { user_id: user.id, match_id: matchId, home_score: homeScore, away_score: awayScore },
+    { user_id: user.id, match_id: matchId, home_score: homeScore, away_score: awayScore, pen_winner_code: penWinnerCode },
     { onConflict: 'user_id,match_id' },
   )
 
@@ -204,6 +205,7 @@ export async function commitScorerEdits(formData: FormData): Promise<{ error?: s
   const matchId = formData.get('match_id') as string
   const homeScoreRaw = formData.get('home_score')
   const awayScoreRaw = formData.get('away_score')
+  const penWinnerCode = formData.get('pen_winner_code') as string | null
   const scorers: ScorerOrCardRow[] = JSON.parse(formData.get('scorers') as string ?? '[]')
   const cards: ScorerOrCardRow[] = JSON.parse(formData.get('cards') as string ?? '[]')
 
@@ -229,7 +231,7 @@ export async function commitScorerEdits(formData: FormData): Promise<{ error?: s
     if (!Number.isFinite(homeScore) || !Number.isFinite(awayScore)) return { error: 'invalid_score' }
 
     const { error: scoreError } = await serviceClient.from('predictions').upsert(
-      { user_id: user.id, match_id: matchId, home_score: homeScore, away_score: awayScore },
+      { user_id: user.id, match_id: matchId, home_score: homeScore, away_score: awayScore, pen_winner_code: penWinnerCode },
       { onConflict: 'user_id,match_id' },
     )
     if (scoreError) return { error: scoreError.message }

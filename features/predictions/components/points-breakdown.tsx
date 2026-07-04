@@ -9,8 +9,8 @@ import {
 import type { MatchEvent } from '@/features/predictions/types'
 
 type PointsBreakdownProps = {
-  prediction: { home_score: number; away_score: number } | null
-  match: { hs: number | null; as: number | null; home: string; away: string }
+  prediction: { home_score: number; away_score: number; pen_winner_code?: string | null } | null
+  match: { hs: number | null; as: number | null; home: string; away: string; penWinnerCode?: string | null }
   scorerIds: number[]
   yellowCardIds: number[]
   redCardIds: number[]
@@ -42,8 +42,8 @@ export function PointsBreakdown({
     .map((e) => e.player_api_id as number)
 
   const scorePts = calcScorePts(
-    { home_score: prediction.home_score, away_score: prediction.away_score },
-    { home: match.hs, away: match.as },
+    { home_score: prediction.home_score, away_score: prediction.away_score, pen_winner_code: prediction.pen_winner_code },
+    { home: match.hs, away: match.as, pen_winner_code: match.penWinnerCode },
   )
   const scorerPts = calcPlayerScorerPts(scorerIds, goalScorerApiIds)
   const cardPts = calcCardPts(yellowCardIds, redCardIds, yellowCardedApiIds, redCardedApiIds)

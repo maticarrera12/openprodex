@@ -27,7 +27,7 @@ type Match = {
   right: string
 }
 
-type ScorePair = { home: number | null; away: number | null }
+type ScorePair = { home: number | null; away: number | null; penWinner: string | null }
 
 function ScoreStepper({
   value,
@@ -188,8 +188,8 @@ export function BracketStep({ groupRankings, bestThirds, initialPicks, logoByCod
     () =>
       new Map<SlotId, ScorePair>(
         (initialPicks ?? [])
-          .filter((pick) => pick.slot && (pick.home_score !== null || pick.away_score !== null))
-          .map((pick) => [pick.slot, { home: pick.home_score, away: pick.away_score }] as const)
+          .filter((pick) => pick.slot && (pick.home_score !== null || pick.away_score !== null || pick.pen_winner_code !== null))
+          .map((pick) => [pick.slot, { home: pick.home_score, away: pick.away_score, penWinner: pick.pen_winner_code }] as const)
       ),
     [initialPicks]
   )
@@ -210,6 +210,12 @@ export function BracketStep({ groupRankings, bestThirds, initialPicks, logoByCod
         for (const key of current.keys()) {
           if (!cleaned.has(key) && key !== slot) next.delete(key)
         }
+        // A pen-winner pick that no longer matches the new advancing team is
+        // no longer valid (advancing on penalties implies advancing overall).
+        const own = next.get(slot)
+        if (own?.penWinner && own.penWinner !== winner) {
+          next.set(slot, { ...own, penWinner: null })
+        }
         return next
       })
       return cleaned
@@ -219,8 +225,22 @@ export function BracketStep({ groupRankings, bestThirds, initialPicks, logoByCod
   function setScore(slot: SlotId, side: "home" | "away", value: number | null) {
     setScorePicks((current) => {
       const next = new Map(current)
-      const existing = next.get(slot) ?? { home: null, away: null }
-      next.set(slot, { ...existing, [side]: value })
+      const existing = next.get(slot) ?? { home: null, away: null, penWinner: null }
+      const updated = { ...existing, [side]: value }
+      // Non-draw (or incomplete) scoreline → drop any pen-winner pick.
+      if (updated.home === null || updated.away === null || updated.home !== updated.away) {
+        updated.penWinner = null
+      }
+      next.set(slot, updated)
+      return next
+    })
+  }
+
+  function setPenWinner(slot: SlotId, teamCode: string) {
+    setScorePicks((current) => {
+      const next = new Map(current)
+      const existing = next.get(slot) ?? { home: null, away: null, penWinner: null }
+      next.set(slot, { ...existing, penWinner: existing.penWinner === teamCode ? null : teamCode })
       return next
     })
   }
@@ -245,7 +265,13 @@ export function BracketStep({ groupRankings, bestThirds, initialPicks, logoByCod
     setError(null)
     const payload = [...picks.entries()].map(([slot, team_code]) => {
       const score = scorePicks.get(slot)
-      return { slot, team_code, home_score: score?.home ?? null, away_score: score?.away ?? null }
+      return {
+        slot,
+        team_code,
+        home_score: score?.home ?? null,
+        away_score: score?.away ?? null,
+        pen_winner_code: score?.penWinner ?? null,
+      }
     })
     const formData = new FormData()
     formData.set("picks", JSON.stringify(payload))
@@ -267,8 +293,9 @@ export function BracketStep({ groupRankings, bestThirds, initialPicks, logoByCod
 
   function renderMatchCard(match: Match) {
     const winner = picks.get(match.slot)
-    const score = scorePicks.get(match.slot) ?? { home: null, away: null }
+    const score = scorePicks.get(match.slot) ?? { home: null, away: null, penWinner: null }
     const isLockedByUpstream = match.left === "---" || match.right === "---"
+    const showPenPicker = score.home !== null && score.away !== null && score.home === score.away
     return (
       <article key={match.slot} className="rounded-lg border border-(--color-border-hi) bg-background p-2">
         <p className="mb-1 font-mono text-[10px] tracking-wide text-(--color-text3)">{match.slot}</p>
@@ -326,6 +353,26 @@ export function BracketStep({ groupRankings, bestThirds, initialPicks, logoByCod
             <span className="ml-1 text-[9px] text-(--color-text4)">marcador (opcional)</span>
           </div>
         )}
+        {showPenPicker ? (
+          <div className="mt-1.5 flex items-center justify-center gap-1.5 border-t border-(--color-border-hi) pt-1.5">
+            <span className="text-[9px] text-(--color-text3)">¿Quién pasa por penales?</span>
+            {[match.left, match.right].map((teamCode) => (
+              <button
+                key={`${match.slot}-pen-${teamCode}`}
+                type="button"
+                onClick={() => setPenWinner(match.slot, teamCode)}
+                className={cn(
+                  "rounded-md border px-2 py-1 text-[10px] font-medium transition",
+                  score.penWinner === teamCode
+                    ? "border-primary/50 bg-primary/15 text-primary"
+                    : "border-(--color-border-hi) bg-(--color-card-hi) text-foreground"
+                )}
+              >
+                {teamCode}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </article>
     )
   }

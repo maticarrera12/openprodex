@@ -32,7 +32,7 @@ export async function getPredictionsForMatch(
   const [predResult, playersResult, cleanSheetsResult] = await Promise.all([
     supabase
       .from('predictions')
-      .select('home_score,away_score,edit_locked')
+      .select('home_score,away_score,edit_locked,pen_winner_code')
       .eq('user_id', userId)
       .eq('match_id', matchId)
       .maybeSingle(),
@@ -49,7 +49,11 @@ export async function getPredictionsForMatch(
   ])
 
   const score = predResult.data
-    ? { home_score: predResult.data.home_score, away_score: predResult.data.away_score }
+    ? {
+        home_score: predResult.data.home_score,
+        away_score: predResult.data.away_score,
+        pen_winner_code: predResult.data.pen_winner_code,
+      }
     : null
 
   const editLocked = predResult.data?.edit_locked ?? false

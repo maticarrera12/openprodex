@@ -6,7 +6,10 @@ import { buildTeamToGroupMap } from "@/features/onboarding/utils/team-groups"
 import { applyWorldCupSeasonKickoffFilter } from "@/lib/world-cup/season"
 
 type GroupPickRow = Pick<Database["public"]["Tables"]["group_picks"]["Row"], "group_code" | "position" | "team_code">
-type BracketPickRow = Pick<Database["public"]["Tables"]["bracket_picks"]["Row"], "slot" | "team_code" | "home_score" | "away_score">
+type BracketPickRow = Pick<
+  Database["public"]["Tables"]["bracket_picks"]["Row"],
+  "slot" | "team_code" | "home_score" | "away_score" | "pen_winner_code"
+>
 type TournamentPredictionRow = Pick<
   Database["public"]["Tables"]["tournament_predictions"]["Row"],
   "top_scorer_api_id" | "best_player_api_id" | "best_young_player_api_id"
@@ -95,6 +98,7 @@ function mapBracketPicks(rows: BracketPickRow[]): OnboardingState["bracketPicks"
     team_code: row.team_code,
     home_score: row.home_score,
     away_score: row.away_score,
+    pen_winner_code: row.pen_winner_code,
   }))
 }
 
@@ -235,7 +239,11 @@ export async function getOnboardingState(
       .eq("position", 3)
       .eq("advances_as_third", true)
       .order("group_code", { ascending: true }),
-    supabase.from("bracket_picks").select("slot,team_code,home_score,away_score").eq("user_id", userId).order("slot", { ascending: true }),
+    supabase
+      .from("bracket_picks")
+      .select("slot,team_code,home_score,away_score,pen_winner_code")
+      .eq("user_id", userId)
+      .order("slot", { ascending: true }),
   ])
 
   return {

@@ -29,6 +29,7 @@ import {
   type OutcomeFilter,
 } from "@/features/predictions/utils/consensus"
 import { MATCH_SCORING, MATCH_SCORING_LABELS } from "@/features/scoring/constants"
+import { isKnockoutStage } from "@/features/scoring/bracket"
 import { userAccentColor } from "@/features/shared/utils/user-accent-color"
 import type { MatchLineupRow, MatchH2HRow, MatchPredictionRow } from "@/lib/api-football/types"
 import { PredictionBar } from "@/features/matches/components/prediction-bar"
@@ -90,10 +91,16 @@ export function MatchDetailScreen({
   const persistedHome = optimistic.score?.home_score ?? match.pred?.hs ?? 0
   const persistedAway = optimistic.score?.away_score ?? match.pred?.as ?? 0
   const [draftScore, setDraftScore] = useState({ home: persistedHome, away: persistedAway })
+  const [penWinnerCode, setPenWinnerCode] = useState<string | null>(optimistic.score?.pen_winner_code ?? null)
+  const isKnockout = isKnockoutStage(match.stage)
 
   useEffect(() => {
     setDraftScore({ home: persistedHome, away: persistedAway })
   }, [match.id, persistedHome, persistedAway])
+
+  useEffect(() => {
+    setPenWinnerCode(optimistic.score?.pen_winner_code ?? null)
+  }, [match.id, optimistic.score?.pen_winner_code])
 
   useEffect(() => {
     setSelectedGroupId(consensusGroups[0]?.id ?? "")
@@ -114,7 +121,7 @@ export function MatchDetailScreen({
   async function saveExtras() {
     setExtrasSaving(true)
     setExtrasError(null)
-    const result = await handleExtrasSubmit(draftScore.home, draftScore.away)
+    const result = await handleExtrasSubmit(draftScore.home, draftScore.away, penWinnerCode)
     setExtrasSaving(false)
 
     if (result.error) {
@@ -179,10 +186,16 @@ export function MatchDetailScreen({
             awayTeamCode={match.away}
             homeScore={draftScore.home}
             awayScore={draftScore.away}
-            onChange={(home, away) => setDraftScore({ home, away })}
+            onChange={(home, away) => {
+              setDraftScore({ home, away })
+              if (home !== away) setPenWinnerCode(null)
+            }}
             isLocked={scoreLocked}
             onSubmit={handleScoreSubmit}
             showSubmit={false}
+            isKnockout={isKnockout}
+            penWinnerCode={penWinnerCode}
+            onPenWinnerChange={setPenWinnerCode}
           />
           <PotentialPointsPanel />
           <div className="border-t border-(--color-border-hi) lg:hidden">
@@ -280,7 +293,7 @@ export function MatchDetailScreen({
       {isFinished ? (
         <PointsBreakdown
           prediction={optimistic.score}
-          match={{ hs: match.hs, as: match.as, home: match.home, away: match.away }}
+          match={{ hs: match.hs, as: match.as, home: match.home, away: match.away, penWinnerCode: match.penWinnerCode }}
           scorerIds={optimistic.scorerIds}
           yellowCardIds={optimistic.yellowCardIds}
           redCardIds={optimistic.redCardIds}

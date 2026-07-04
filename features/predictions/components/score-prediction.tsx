@@ -21,18 +21,28 @@ type ScorePredictionProps = {
   awayScore: number
   onChange: (home: number, away: number) => void
   isLocked: boolean
-  onSubmit: (home: number, away: number) => void
+  onSubmit: (home: number, away: number, penWinnerCode: string | null) => void
   showSubmit?: boolean
+  isKnockout?: boolean
+  penWinnerCode?: string | null
+  onPenWinnerChange?: (code: string | null) => void
 }
 
 export function ScorePrediction({
+  homeTeamCode,
+  awayTeamCode,
   homeScore,
   awayScore,
   onChange,
   isLocked,
   onSubmit,
   showSubmit = true,
+  isKnockout = false,
+  penWinnerCode = null,
+  onPenWinnerChange,
 }: ScorePredictionProps) {
+  const showPenPicker = isKnockout && Boolean(onPenWinnerChange) && !isLocked && homeScore === awayScore
+
   return (
     <>
       <div className="flex items-center justify-between p-4 pb-2">
@@ -79,17 +89,50 @@ export function ScorePrediction({
         })}
       </div>
 
+      {showPenPicker && (
+        <div className="px-4 pb-4">
+          <p className="mb-2 font-mono text-[11px] tracking-wider text-(--color-text3) uppercase">
+            ¿Quién pasa por penales?
+          </p>
+          <div className="flex gap-2">
+            {[homeTeamCode, awayTeamCode].map((code) => {
+              const selected = penWinnerCode === code
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => onPenWinnerChange?.(selected ? null : code)}
+                  className={`flex-1 rounded-lg border px-2.5 py-1.5 font-mono text-xs whitespace-nowrap transition ${
+                    selected
+                      ? 'border-(--color-lime-deep) bg-(--color-lime-bg) text-(--color-primary)'
+                      : 'border-(--color-border-hi) bg-(--color-bg2) text-(--color-text2)'
+                  }`}
+                >
+                  {code}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
       {!isLocked && showSubmit && (
         <>
           <div className="flex items-center justify-center gap-3 px-4 pb-3">
             <span className="font-mono text-[11px] text-(--color-text3)">{MATCH_SCORING_LABELS.exactScore}</span>
             <span className="text-(--color-text4)">·</span>
             <span className="font-mono text-[11px] text-(--color-text3)">{MATCH_SCORING_LABELS.correctResult}</span>
+            {isKnockout ? (
+              <>
+                <span className="text-(--color-text4)">·</span>
+                <span className="font-mono text-[11px] text-(--color-text3)">{MATCH_SCORING_LABELS.penaltyWinner}</span>
+              </>
+            ) : null}
           </div>
           <div className="border-t border-(--color-border-hi) px-4 pb-4 pt-3">
             <button
               type="button"
-              onClick={() => onSubmit(homeScore, awayScore)}
+              onClick={() => onSubmit(homeScore, awayScore, showPenPicker ? penWinnerCode ?? null : null)}
               className="h-10 w-full rounded-xl bg-(--color-primary) font-semibold text-black text-sm shadow-[0_8px_22px_rgba(163,230,53,0.35)] transition"
             >
               Guardar {homeScore}–{awayScore}

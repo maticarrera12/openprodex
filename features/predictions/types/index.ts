@@ -5,6 +5,7 @@ export const MAX_RED_CARDS = 1
 export interface ScorePrediction {
   home_score: number
   away_score: number
+  pen_winner_code?: string | null
 }
 
 export interface PlayerPrediction {

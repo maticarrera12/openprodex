@@ -16,7 +16,7 @@ type OptimisticState = {
   yellowCardIds: number[]
   redCardIds: number[]
   cleanSheetCodes: string[]
-  score: { home_score: number; away_score: number } | null
+  score: { home_score: number; away_score: number; pen_winner_code?: string | null } | null
 }
 
 type OptimisticAction =
@@ -24,7 +24,7 @@ type OptimisticAction =
   | { type: 'TOGGLE_YELLOW_CARD'; apiId: number }
   | { type: 'TOGGLE_RED_CARD'; apiId: number }
   | { type: 'TOGGLE_CLEAN_SHEET'; teamCode: string }
-  | { type: 'SET_SCORE'; home: number; away: number }
+  | { type: 'SET_SCORE'; home: number; away: number; penWinnerCode: string | null }
 
 function optimisticReducer(state: OptimisticState, action: OptimisticAction): OptimisticState {
   switch (action.type) {
@@ -56,7 +56,7 @@ function optimisticReducer(state: OptimisticState, action: OptimisticAction): Op
       return state
     }
     case 'SET_SCORE': {
-      const score = { home_score: action.home, away_score: action.away }
+      const score = { home_score: action.home, away_score: action.away, pen_winner_code: action.penWinnerCode }
       const cleanSheetCodes: string[] = []
       if (score.away_score === 0) cleanSheetCodes.push(state.homeTeamCode)
       if (score.home_score === 0) cleanSheetCodes.push(state.awayTeamCode)
@@ -135,27 +135,33 @@ export function usePrediction(
     })
   }
 
-  function handleScoreSubmit(home: number, away: number) {
+  function handleScoreSubmit(home: number, away: number, penWinnerCode: string | null) {
     if (scoreLocked) return
     startTransition(() => {
-      dispatchOptimistic({ type: 'SET_SCORE', home, away })
+      dispatchOptimistic({ type: 'SET_SCORE', home, away, penWinnerCode })
       void (async () => {
         const fd = new FormData()
         fd.set('match_id', matchId)
         fd.set('home_score', String(home))
         fd.set('away_score', String(away))
+        if (penWinnerCode) fd.set('pen_winner_code', penWinnerCode)
         await savePrediction(fd)
       })()
     })
   }
 
-  async function handleExtrasSubmit(home: number, away: number): Promise<{ error?: string }> {
+  async function handleExtrasSubmit(
+    home: number,
+    away: number,
+    penWinnerCode: string | null = null,
+  ): Promise<{ error?: string }> {
     if (extrasLocked) return { error: 'already_locked' }
 
     const fd = new FormData()
     fd.set('match_id', matchId)
     fd.set('home_score', String(home))
     fd.set('away_score', String(away))
+    if (penWinnerCode) fd.set('pen_winner_code', penWinnerCode)
     fd.set(
       'scorers',
       JSON.stringify(optimistic.scorerIds.map((player_api_id) => ({ player_api_id, type: 'SCORER' }))),

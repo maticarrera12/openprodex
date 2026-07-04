@@ -162,6 +162,29 @@ describe("scoreKnockoutResult", () => {
     const pred = { homeTeam: "ARG", awayTeam: "FRA", homeScore: 1, awayScore: 1 }
     expect(scoreKnockoutResult(pred, drawReal)).toBe(MATCH_SCORING.exactScore)
   })
+
+  it("correct pen pick on a drawn scoreline awards exactScore + penaltyWinner bonus", () => {
+    const drawReal = { homeTeam: "ARG", awayTeam: "FRA", homeScore: 1, awayScore: 1, penWinnerCode: "ARG" }
+    const pred = { homeTeam: "ARG", awayTeam: "FRA", homeScore: 1, awayScore: 1, penWinnerCode: "ARG" }
+    expect(scoreKnockoutResult(pred, drawReal)).toBe(MATCH_SCORING.exactScore + MATCH_SCORING.penaltyWinner)
+  })
+
+  it("wrong pen pick on a drawn scoreline awards no bonus", () => {
+    const drawReal = { homeTeam: "ARG", awayTeam: "FRA", homeScore: 1, awayScore: 1, penWinnerCode: "ARG" }
+    const pred = { homeTeam: "ARG", awayTeam: "FRA", homeScore: 1, awayScore: 1, penWinnerCode: "FRA" }
+    expect(scoreKnockoutResult(pred, drawReal)).toBe(MATCH_SCORING.exactScore)
+  })
+
+  it("no pen pick made on a drawn scoreline awards no bonus", () => {
+    const drawReal = { homeTeam: "ARG", awayTeam: "FRA", homeScore: 1, awayScore: 1, penWinnerCode: "ARG" }
+    const pred = { homeTeam: "ARG", awayTeam: "FRA", homeScore: 1, awayScore: 1 }
+    expect(scoreKnockoutResult(pred, drawReal)).toBe(MATCH_SCORING.exactScore)
+  })
+
+  it("non-draw predictions are unaffected by a pen pick", () => {
+    const pred = { homeTeam: "ARG", awayTeam: "FRA", homeScore: 3, awayScore: 1, penWinnerCode: "ARG" }
+    expect(scoreKnockoutResult(pred, { ...real, penWinnerCode: "ARG" })).toBe(MATCH_SCORING.exactScore)
+  })
 })
 
 describe("bracketPointsForSlot", () => {

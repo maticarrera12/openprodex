@@ -11,6 +11,7 @@ export interface Team {
 export interface Prediction {
   hs: number
   as: number
+  penWinnerCode?: string | null
 }
 
 export interface Match {
@@ -24,6 +25,7 @@ export interface Match {
   hs: number | null
   as: number | null
   pred: Prediction | null
+  penWinnerCode: string | null
   status: MatchStatus
   minute: number | null
   kickoff: string

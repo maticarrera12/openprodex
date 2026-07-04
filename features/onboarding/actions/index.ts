@@ -22,6 +22,7 @@ type BracketPickInput = {
   team_code: string
   home_score: number | null
   away_score: number | null
+  pen_winner_code: string | null
 }
 
 type SearchPlayer = {
@@ -105,16 +106,21 @@ function parseScore(value: unknown): number | null {
   return parsed
 }
 
+function parsePenWinnerCode(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null
+  return value.trim().toUpperCase()
+}
+
 function parseBracketPicks(formData: FormData): BracketPickInput[] {
-  const payload = parseJsonValue<Array<{ slot: string; team_code: string; home_score?: unknown; away_score?: unknown }>>(
-    formData.get("picks"),
-    [],
-  )
+  const payload = parseJsonValue<
+    Array<{ slot: string; team_code: string; home_score?: unknown; away_score?: unknown; pen_winner_code?: unknown }>
+  >(formData.get("picks"), [])
   return payload.map((pick) => ({
     slot: pick.slot as SlotId,
     team_code: pick.team_code.trim().toUpperCase(),
     home_score: parseScore(pick.home_score),
     away_score: parseScore(pick.away_score),
+    pen_winner_code: parsePenWinnerCode(pick.pen_winner_code),
   }))
 }
 
@@ -285,6 +291,7 @@ export async function saveBracketPicks(formData: FormData): Promise<void> {
         team_code: pick.team_code,
         home_score: pick.home_score,
         away_score: pick.away_score,
+        pen_winner_code: pick.pen_winner_code,
       })),
       { onConflict: "user_id,slot" }
     )
@@ -425,6 +432,7 @@ export async function saveKnockoutScorePick(formData: FormData): Promise<void> {
   const matchId = formData.get("match_id") as string
   const homeScore = Number(formData.get("home_score"))
   const awayScore = Number(formData.get("away_score"))
+  const penWinnerCode = parsePenWinnerCode(formData.get("pen_winner_code"))
 
   if (!Number.isInteger(homeScore) || !Number.isInteger(awayScore) || homeScore < 0 || awayScore < 0) {
     throw new Error("Invalid score")
@@ -449,7 +457,7 @@ export async function saveKnockoutScorePick(formData: FormData): Promise<void> {
   }
 
   const { error } = await service.from("knockout_score_picks").upsert(
-    { user_id: userId, match_id: matchId, home_score: homeScore, away_score: awayScore },
+    { user_id: userId, match_id: matchId, home_score: homeScore, away_score: awayScore, pen_winner_code: penWinnerCode },
     { onConflict: "user_id,match_id" },
   )
   if (error) throw new Error(error.message)

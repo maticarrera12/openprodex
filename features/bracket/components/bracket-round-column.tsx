@@ -5,8 +5,8 @@ type BracketRoundColumnProps = {
   round: BracketRound
   positions: number[]
   columnHeight: number
-  onPickScore?: (matchId: string, home: number, away: number) => void
-  userScores?: Record<string, { home: number; away: number }>
+  onPickScore?: (matchId: string, home: number, away: number, penWinnerCode: string | null) => void
+  userScores?: Record<string, { home: number; away: number; penWinnerCode?: string | null }>
 }
 
 export function BracketRoundColumn({ round, positions, columnHeight, onPickScore, userScores }: BracketRoundColumnProps) {

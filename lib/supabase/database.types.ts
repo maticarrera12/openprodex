@@ -70,6 +70,7 @@ export type Database = {
         Row: {
           away_score: number | null
           home_score: number | null
+          pen_winner_code: string | null
           points: number | null
           slot: string
           team_code: string
@@ -78,6 +79,7 @@ export type Database = {
         Insert: {
           away_score?: number | null
           home_score?: number | null
+          pen_winner_code?: string | null
           points?: number | null
           slot: string
           team_code: string
@@ -86,6 +88,7 @@ export type Database = {
         Update: {
           away_score?: number | null
           home_score?: number | null
+          pen_winner_code?: string | null
           points?: number | null
           slot?: string
           team_code?: string
@@ -227,6 +230,7 @@ export type Database = {
           home_score: number
           locked_at: string
           match_id: string
+          pen_winner_code: string | null
           points: number | null
           user_id: string
         }
@@ -235,6 +239,7 @@ export type Database = {
           home_score: number
           locked_at?: string
           match_id: string
+          pen_winner_code?: string | null
           points?: number | null
           user_id: string
         }
@@ -243,6 +248,7 @@ export type Database = {
           home_score?: number
           locked_at?: string
           match_id?: string
+          pen_winner_code?: string | null
           points?: number | null
           user_id?: string
         }
@@ -596,6 +602,7 @@ export type Database = {
           id: string
           locked: boolean
           match_id: string
+          pen_winner_code: string | null
           points: number | null
           updated_at: string | null
           user_id: string
@@ -608,6 +615,7 @@ export type Database = {
           id?: string
           locked?: boolean
           match_id: string
+          pen_winner_code?: string | null
           points?: number | null
           updated_at?: string | null
           user_id: string
@@ -620,6 +628,7 @@ export type Database = {
           id?: string
           locked?: boolean
           match_id?: string
+          pen_winner_code?: string | null
           points?: number | null
           updated_at?: string | null
           user_id?: string

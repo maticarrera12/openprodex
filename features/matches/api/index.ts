@@ -3,6 +3,7 @@ import type { Match } from "@/features/matches/types"
 import type { Database } from "@/lib/supabase/database.types"
 import { applyWorldCupSeasonKickoffFilter } from "@/lib/world-cup/season"
 import type { MatchLineupRow, MatchH2HRow, MatchPredictionRow } from "@/lib/api-football/types"
+import { matchWinner } from "@/features/scoring/bracket"
 
 type MatchRow = Database["public"]["Tables"]["matches"]["Row"]
 type PredictionRow = Database["public"]["Tables"]["predictions"]["Row"]
@@ -115,8 +116,10 @@ function mapMatchRow(
       ? {
           hs: prediction.home_score,
           as: prediction.away_score,
+          penWinnerCode: prediction.pen_winner_code,
         }
       : null,
+    penWinnerCode: row.home_score === row.away_score ? matchWinner(row) : null,
     status,
     minute: deriveMinute(row, status, now),
     kickoff: row.kickoff,

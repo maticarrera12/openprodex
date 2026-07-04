@@ -5,6 +5,7 @@ export const MATCH_SCORING = {
   yellowCard: 8,
   redCard: 16,
   cleanSheet: 12,
+  penaltyWinner: 10,
 } as const
 
 export const BRACKET_SCORING = {
@@ -38,4 +39,5 @@ export const MATCH_SCORING_LABELS = {
   correctResult: `Solo resultado · ${MATCH_SCORING.correctResult} pts`,
   prodeHint: `Resultado exacto = ${MATCH_SCORING.exactScore} pts · Solo ganador/empate = ${MATCH_SCORING.correctResult} pts`,
   cleanSheet: `Arco en 0 · +${MATCH_SCORING.cleanSheet} pts`,
+  penaltyWinner: `Ganador por penales · +${MATCH_SCORING.penaltyWinner} pts`,
 } as const

@@ -1,20 +1,33 @@
 import { MATCH_SCORING, UPSET_BONUS } from "@/features/scoring/constants"
 
 export function calcScorePts(
-  pred: { home_score: number; away_score: number },
-  result: { home: number | null; away: number | null },
+  pred: { home_score: number; away_score: number; pen_winner_code?: string | null },
+  result: { home: number | null; away: number | null; pen_winner_code?: string | null },
 ): number {
   if (result.home === null || result.away === null) return 0
 
+  let points = 0
   if (pred.home_score === result.home && pred.away_score === result.away) {
-    return MATCH_SCORING.exactScore
+    points = MATCH_SCORING.exactScore
+  } else {
+    const predWinner = Math.sign(pred.home_score - pred.away_score)
+    const actualWinner = Math.sign(result.home - result.away)
+    if (predWinner === actualWinner) points = MATCH_SCORING.correctResult
   }
 
-  const predWinner = Math.sign(pred.home_score - pred.away_score)
-  const actualWinner = Math.sign(result.home - result.away)
-  if (predWinner === actualWinner) return MATCH_SCORING.correctResult
+  // PENALTY WINNER — bonus on top of the draw's correctResult/exactScore credit
+  // when the user picked a draw, the real match was also a draw (decided by
+  // penalties), and the pick matches the real shoot-out winner.
+  if (
+    pred.home_score === pred.away_score &&
+    result.home === result.away &&
+    pred.pen_winner_code &&
+    pred.pen_winner_code === result.pen_winner_code
+  ) {
+    points += MATCH_SCORING.penaltyWinner
+  }
 
-  return 0
+  return points
 }
 
 export function calcPlayerScorerPts(predictedApiIds: number[], goalScorerApiIds: number[]): number {

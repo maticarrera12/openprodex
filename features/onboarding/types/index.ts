@@ -41,6 +41,7 @@ export interface BracketPick {
   team_code: string
   home_score: number | null
   away_score: number | null
+  pen_winner_code: string | null
 }
 
 export interface OnboardingTeam {
