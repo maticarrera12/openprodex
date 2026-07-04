@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react"
 import { Flag } from "@/features/home/components/flag"
 import type { BracketPick, GroupRankings, SlotId } from "@/features/onboarding/types"
 import { resolveR32Pairs } from "@/features/onboarding/utils/slot-resolver"
+import { PenWinnerPicker } from "@/features/shared/components/pen-winner-picker"
 import { cn } from "@/lib/utils"
 
 type BracketStepProps = {
@@ -236,11 +237,11 @@ export function BracketStep({ groupRankings, bestThirds, initialPicks, logoByCod
     })
   }
 
-  function setPenWinner(slot: SlotId, teamCode: string) {
+  function setPenWinner(slot: SlotId, code: string | null) {
     setScorePicks((current) => {
       const next = new Map(current)
       const existing = next.get(slot) ?? { home: null, away: null, penWinner: null }
-      next.set(slot, { ...existing, penWinner: existing.penWinner === teamCode ? null : teamCode })
+      next.set(slot, { ...existing, penWinner: code })
       return next
     })
   }
@@ -356,21 +357,13 @@ export function BracketStep({ groupRankings, bestThirds, initialPicks, logoByCod
         {showPenPicker ? (
           <div className="mt-1.5 flex items-center justify-center gap-1.5 border-t border-(--color-border-hi) pt-1.5">
             <span className="text-[9px] text-(--color-text3)">¿Quién pasa por penales?</span>
-            {[match.left, match.right].map((teamCode) => (
-              <button
-                key={`${match.slot}-pen-${teamCode}`}
-                type="button"
-                onClick={() => setPenWinner(match.slot, teamCode)}
-                className={cn(
-                  "rounded-md border px-2 py-1 text-[10px] font-medium transition",
-                  score.penWinner === teamCode
-                    ? "border-primary/50 bg-primary/15 text-primary"
-                    : "border-(--color-border-hi) bg-(--color-card-hi) text-foreground"
-                )}
-              >
-                {teamCode}
-              </button>
-            ))}
+            <PenWinnerPicker
+              homeCode={match.left}
+              awayCode={match.right}
+              value={score.penWinner}
+              onChange={(code) => setPenWinner(match.slot, code)}
+              size="inline"
+            />
           </div>
         ) : null}
       </article>

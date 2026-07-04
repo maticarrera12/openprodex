@@ -1,6 +1,7 @@
 'use client'
 
 import { MATCH_SCORING_LABELS } from "@/features/scoring/constants"
+import { PenWinnerPicker } from "@/features/shared/components/pen-winner-picker"
 
 const QUICK_PICKS: Array<[number, number]> = [
   [1, 0],
@@ -94,25 +95,13 @@ export function ScorePrediction({
           <p className="mb-2 font-mono text-[11px] tracking-wider text-(--color-text3) uppercase">
             ¿Quién pasa por penales?
           </p>
-          <div className="flex gap-2">
-            {[homeTeamCode, awayTeamCode].map((code) => {
-              const selected = penWinnerCode === code
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => onPenWinnerChange?.(selected ? null : code)}
-                  className={`flex-1 rounded-lg border px-2.5 py-1.5 font-mono text-xs whitespace-nowrap transition ${
-                    selected
-                      ? 'border-(--color-lime-deep) bg-(--color-lime-bg) text-(--color-primary)'
-                      : 'border-(--color-border-hi) bg-(--color-bg2) text-(--color-text2)'
-                  }`}
-                >
-                  {code}
-                </button>
-              )
-            })}
-          </div>
+          <PenWinnerPicker
+            homeCode={homeTeamCode}
+            awayCode={awayTeamCode}
+            value={penWinnerCode}
+            onChange={(code) => onPenWinnerChange?.(code)}
+            size="default"
+          />
         </div>
       )}
 

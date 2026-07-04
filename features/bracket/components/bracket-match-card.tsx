@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { PenWinnerPicker } from "@/features/shared/components/pen-winner-picker"
 import { TeamLogo } from "@/features/shared/components/team-logo"
 import type { BracketMatch } from "@/features/bracket/types"
 
@@ -40,8 +41,7 @@ export function BracketMatchCard({ match, final = false, onPickScore, userScore 
     if (!isDraw) setPenWinner(null)
     scheduleSave(home, next, nextPenWinner)
   }
-  function pickPenWinner(code: string) {
-    const next = penWinner === code ? null : code
+  function pickPenWinner(next: string | null) {
     setPenWinner(next)
     if (home !== null && away !== null && match.matchId && onPickScore) {
       if (timer.current) clearTimeout(timer.current)
@@ -89,28 +89,7 @@ export function BracketMatchCard({ match, final = false, onPickScore, userScore 
       {showPenPicker ? (
         <div className="absolute inset-x-0 top-full z-10 mt-1 flex items-center justify-center gap-1.5 rounded-lg border border-(--color-border-hi) bg-(--color-card-hi) px-2 py-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.25)]">
           <span className="font-mono text-[9px] text-(--color-text3)">¿Penales?</span>
-          <button
-            type="button"
-            onClick={() => pickPenWinner(match.a)}
-            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
-              penWinner === match.a
-                ? "border-(--color-lime-deep) bg-(--color-lime-bg) text-(--color-primary)"
-                : "border-(--color-border-hi) bg-(--color-bg2) text-(--color-text2)"
-            }`}
-          >
-            {match.a}
-          </button>
-          <button
-            type="button"
-            onClick={() => pickPenWinner(match.b)}
-            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
-              penWinner === match.b
-                ? "border-(--color-lime-deep) bg-(--color-lime-bg) text-(--color-primary)"
-                : "border-(--color-border-hi) bg-(--color-bg2) text-(--color-text2)"
-            }`}
-          >
-            {match.b}
-          </button>
+          <PenWinnerPicker homeCode={match.a} awayCode={match.b} value={penWinner} onChange={pickPenWinner} size="compact" />
         </div>
       ) : null}
     </div>

@@ -6,6 +6,7 @@ import {
   isKnockoutStage,
   matchWinner,
   resolveBracketSlotForMatch,
+  resolvePenWinnerCode,
   scoreKnockoutResult,
   scoreMatchupHit,
 } from "@/features/scoring/bracket"
@@ -248,7 +249,7 @@ export async function scoreKnockoutScorePicksForMatch(
 
   if (error || !picks?.length) return 0
 
-  const realPenWinnerCode = match.home_score === match.away_score ? matchWinner(match) : null
+  const realPenWinnerCode = resolvePenWinnerCode(match)
 
   const real = {
     homeTeam: match.home_team_code,

@@ -4,7 +4,7 @@ import { APIFootballError } from '@/lib/api-football/types'
 import { createServiceClient } from '@/lib/supabase/service'
 import { calcCardPts, calcCleanSheetPts, calcPlayerScorerPts, calcScorePts, calcUpsetBonus } from '@/features/predictions/utils/scoring'
 import { UPSET_ELIGIBILITY_GAP } from '@/features/scoring/constants'
-import { matchWinner } from '@/features/scoring/bracket'
+import { resolvePenWinnerCode } from '@/features/scoring/bracket'
 import { scoreBracketForMatch } from '@/features/scoring/sync-bracket'
 import { evaluateAllUsers } from '@/lib/achievements/evaluate'
 import { applyWorldCupSeasonKickoffFilter } from '@/lib/world-cup/season'
@@ -190,10 +190,7 @@ async function scoreMatch(
 
   // Real pen winner only applies when the real match itself was a draw
   // (decided by penalties).
-  const realPenWinnerCode =
-    match.home_score !== null && match.away_score !== null && match.home_score === match.away_score
-      ? matchWinner(match)
-      : null
+  const realPenWinnerCode = resolvePenWinnerCode(match)
 
   for (const pred of predictions) {
     const playerPreds = playerPredsByUser.get(pred.user_id) ?? []

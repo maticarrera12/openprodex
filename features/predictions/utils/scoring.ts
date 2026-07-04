@@ -1,3 +1,4 @@
+import { calcPenaltyWinnerBonus } from "@/features/scoring/bracket"
 import { MATCH_SCORING, UPSET_BONUS } from "@/features/scoring/constants"
 
 export function calcScorePts(
@@ -18,14 +19,12 @@ export function calcScorePts(
   // PENALTY WINNER — bonus on top of the draw's correctResult/exactScore credit
   // when the user picked a draw, the real match was also a draw (decided by
   // penalties), and the pick matches the real shoot-out winner.
-  if (
-    pred.home_score === pred.away_score &&
-    result.home === result.away &&
-    pred.pen_winner_code &&
-    pred.pen_winner_code === result.pen_winner_code
-  ) {
-    points += MATCH_SCORING.penaltyWinner
-  }
+  points += calcPenaltyWinnerBonus(
+    pred.home_score === pred.away_score,
+    result.home === result.away,
+    pred.pen_winner_code,
+    result.pen_winner_code,
+  )
 
   return points
 }

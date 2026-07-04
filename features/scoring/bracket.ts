@@ -89,6 +89,17 @@ export function matchWinner(match: WinnerResolvable): string | null {
   return null
 }
 
+/**
+ * Resolves the real match's penalty-shootout winner code, if any: only
+ * applicable when the match finished level on regular/AET score (a draw),
+ * in which case `matchWinner` already resolves via the penalty scores.
+ */
+export function resolvePenWinnerCode(match: WinnerResolvable): string | null {
+  if (match.home_score === null || match.away_score === null) return null
+  if (match.home_score !== match.away_score) return null
+  return matchWinner(match)
+}
+
 export function resolveBracketSlotForMatch(
   match: KnockoutMatch,
   stageMatches: KnockoutMatch[],
@@ -178,6 +189,22 @@ type ResultScoreline = {
 }
 
 /**
+ * PENALTY WINNER bonus — awarded on top of a drawn scoreline's correctResult/
+ * exactScore credit when the user picked a draw, the real match was also a
+ * draw (decided by penalties), and the pick matches the real shoot-out winner.
+ */
+export function calcPenaltyWinnerBonus(
+  predIsDraw: boolean,
+  realIsDraw: boolean,
+  predPenCode: string | null | undefined,
+  realPenCode: string | null | undefined,
+): number {
+  if (!predIsDraw || !realIsDraw) return 0
+  if (!predPenCode || predPenCode !== realPenCode) return 0
+  return MATCH_SCORING.penaltyWinner
+}
+
+/**
  * RESULT — scores the user's predicted scoreline against the real (regular/AET)
  * scoreline, like the group stage. Aligns the predicted card orientation to the
  * real fixture by team code, so a swapped home/away still scores. Returns 0 when
@@ -211,14 +238,12 @@ export function scoreKnockoutResult(
     points = MATCH_SCORING.correctResult
   }
 
-  if (
-    predHome === predAway &&
-    real.homeScore === real.awayScore &&
-    pred.penWinnerCode &&
-    pred.penWinnerCode === real.penWinnerCode
-  ) {
-    points += MATCH_SCORING.penaltyWinner
-  }
+  points += calcPenaltyWinnerBonus(
+    predHome === predAway,
+    real.homeScore === real.awayScore,
+    pred.penWinnerCode,
+    real.penWinnerCode,
+  )
 
   return points
 }
