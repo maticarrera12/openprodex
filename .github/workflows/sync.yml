@@ -19,6 +19,15 @@ jobs:
     timeout-minutes: 4
 
     steps:
+      - name: Sync fixtures (new matches and schedule changes)
+        id: fixtures
+        run: |
+          STATUS=$(curl -s -o /tmp/fixtures_response.json -w "%{http_code}" \
+            -X POST "${{ secrets.APP_URL }}/api/sync/fixtures" \
+            -H "Authorization: Bearer ${{ secrets.SYNC_SECRET }}")
+          cat /tmp/fixtures_response.json
+          echo "status=$STATUS" >> $GITHUB_OUTPUT
+
       - name: Sync live match scores
         id: live
         run: |
